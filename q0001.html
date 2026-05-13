@@ -1,0 +1,67 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Q0001 - 数学演習</title>
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = { /* ... */ apiKey: "AIzaSyC5ijQYxm9nf6BUcPiBU3cFr_TB28G67Ao", authDomain: "zakinote-5f1ae.firebaseapp.com", projectId: "zakinote-5f1ae", storageBucket: "zakinote-5f1ae.firebasestorage.app", messagingSenderId: "31320758594", appId: "1:31320758594:web:dabba58cb78ec2d1e050db" };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const UNIT_ID = "q0001"; // ファイル名に合わせて変更
+        const UNIT_TITLE = "正負の数（基礎）"; // portalに表示されるタイトル
+        const ANSWERS = [2, -5, 10, -3, 0]; // 正解キー
+
+        window.submitSheet = async () => {
+            const inputs = document.querySelectorAll('.ans-input');
+            const results = [];
+            let correctCount = 0;
+
+            inputs.forEach((input, i) => {
+                const isCorrect = parseInt(input.value) === ANSWERS[i];
+                results.push(isCorrect);
+                if(isCorrect) correctCount++;
+                input.style.backgroundColor = isCorrect ? "#e8f5e9" : "#ffebee";
+            });
+
+            const accuracy = (correctCount / ANSWERS.length) * 100;
+            const status = accuracy >= 80 ? "達成" : "再挑戦";
+
+            // Firebaseへ送信
+            const userId = localStorage.getItem('math_user_id');
+            const userName = localStorage.getItem('math_user_name');
+            await setDoc(doc(db, "results", `${userId}_${UNIT_ID}`), {
+                userId, userName, unitId: UNIT_ID, unitTitle: UNIT_TITLE,
+                results, accuracy, status, timestamp: serverTimestamp()
+            }, { merge: true });
+
+            document.getElementById('result-area').innerHTML = `<h3>結果: ${accuracy}% (${status})</h3>`;
+            document.getElementById('next-btn').style.display = "block";
+        };
+    </script>
+    <style>
+        body { font-family: sans-serif; padding: 40px; background: #eee; }
+        .sheet { background: white; max-width: 600px; margin: 0 auto; padding: 30px; border-radius: 10px; }
+        .q-item { margin-bottom: 20px; font-size: 1.2rem; }
+        input { padding: 8px; width: 60px; font-size: 1.1rem; }
+        .btn { background: #76a08a; color: white; border: none; padding: 15px; border-radius: 8px; width: 100%; cursor: pointer; font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+    <div class="sheet">
+        <h2>Q0001: 正負の数（基礎）</h2>
+        <div class="q-item">① 5 - 3 = <input type="number" class="ans-input"></div>
+        <div class="q-item">② 2 - 7 = <input type="number" class="ans-input"></div>
+        <div class="q-item">③ -2 + 12 = <input type="number" class="ans-input"></div>
+        <div class="q-item">④ -8 + 5 = <input type="number" class="ans-input"></div>
+        <div class="q-item">⑤ -4 + 4 = <input type="number" class="ans-input"></div>
+        
+        <button class="btn" onclick="submitSheet()">提出する</button>
+        <div id="result-area"></div>
+        <button id="next-btn" class="btn" style="display:none; background:#2563eb; margin-top:10px;" onclick="location.href='portal.html'">クエスト一覧に戻る</button>
+    </div>
+</body>
+</html>
