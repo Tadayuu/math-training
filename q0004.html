@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>計算プリント q0004</title>
+    <!-- MathJaxの読み込み -->
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root { --primary: #4f46e5; --success: #10b981; --danger: #ef4444; --bg: #f8fafc; }
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: var(--bg); margin: 0; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+        .container { background: white; padding: 2rem; border-radius: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); width: 100%; max-width: 480px; }
+        h2 { text-align: center; color: var(--primary); margin-bottom: 0.5rem; }
+        .sub-title { text-align: center; color: #64748b; margin-bottom: 1.5rem; font-size: 0.9rem; }
+        
+        .q-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 30px; }
+        .q-text { flex-grow: 1; text-align: right; margin-right: 15px; font-size: 1.3rem; }
+        
+        /* 逆数入力エリア */
+        .fraction-container { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+        .ans-input { 
+            width: 55px; height: 45px; border: 2px solid #e2e8f0; border-radius: 8px; 
+            text-align: center; font-size: 1.2rem; font-weight: bold; color: var(--primary);
+            transition: all 0.2s;
+        }
+        .ans-input:focus { border-color: var(--primary); outline: none; background: #f5f3ff; }
+        .frac-line { width: 65px; height: 2px; background: #334155; margin: 4px 0; }
+        
+        button { 
+            width: 100%; padding: 15px; background: var(--primary); color: white; border: none; 
+            border-radius: 12px; font-size: 1.1rem; font-weight: bold; cursor: pointer; margin-top: 10px;
+        }
+        .result-mark { margin-left: 10px; width: 40px; font-size: 1.5rem; text-align: center; height: 30px; display: flex; align-items: center; justify-content: center; }
+        .hidden { display: none; }
+        #feedback { text-align: center; margin-top: 20px; font-size: 1.2rem; font-weight: bold; }
+        
+        .mjx-container { margin: 0 !important; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2 id="qTitle">分数の割り算 (逆数の掛け算)</h2>
+        <p class="sub-title">q0004</p>
+        
+        <div id="problemList">
+            <!-- 第1問 -->
+            <div class="q-row">
+                <span class="q-text">① \(\div \frac{2}{3} = \times \)</span>
+                <div class="fraction-container">
+                    <input type="number" class="ans-input num" data-ans="3">
+                    <div class="frac-line"></div>
+                    <input type="number" class="ans-input den" data-ans="2">
+                </div>
+                <span class="result-mark"></span>
+            </div>
+            <!-- 第2問 -->
+            <div class="q-row">
+                <span class="q-text">② \(\frac{1}{2} \div \frac{3}{4} = \frac{1}{2} \times \)</span>
+                <div class="fraction-container">
+                    <input type="number" class="ans-input num" data-ans="4">
+                    <div class="frac-line"></div>
+                    <input type="number" class="ans-input den" data-ans="3">
+                </div>
+                <span class="result-mark"></span>
+            </div>
+            <!-- 第3問（実際の例題の数値） -->
+            <div class="q-row">
+                <span class="q-text">③ \(\frac{4}{5} \div \frac{3}{5} = \frac{4}{5} \times \)</span>
+                <div class="fraction-container">
+                    <input type="number" class="ans-input num" data-ans="5">
+                    <div class="frac-line"></div>
+                    <input type="number" class="ans-input den" data-ans="3">
+                </div>
+                <span class="result-mark"></span>
+            </div>
+            <!-- 第4問 -->
+            <div class="q-row">
+                <span class="q-text">④ \(\frac{5}{13} \div \frac{12}{13} = \frac{5}{13} \times \)</span>
+                <div class="fraction-container">
+                    <input type="number" class="ans-input num" data-ans="13">
+                    <div class="frac-line"></div>
+                    <input type="number" class="ans-input den" data-ans="12">
+                </div>
+                <span class="result-mark"></span>
+            </div>
+            <!-- 第5問 -->
+            <div class="q-row">
+                <span class="q-text">⑤ \(\frac{8}{17} \div \frac{15}{17} = \frac{8}{17} \times \)</span>
+                <div class="fraction-container">
+                    <input type="number" class="ans-input num" data-ans="17">
+                    <div class="frac-line"></div>
+                    <input type="number" class="ans-input den" data-ans="15">
+                </div>
+                <span class="result-mark"></span>
+            </div>
+        </div>
+
+        <button id="submitBtn">答えあわせ！</button>
+
+        <div id="feedback" class="hidden">
+            <p id="scoreMsg"></p>
+            <button onclick="location.href='portal.html'" style="background:#64748b; margin-top:10px;">ポータルに戻る</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, updateDoc, arrayUnion, increment, addDoc, collection } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB211JC3mO8Vt_kP9QDOrn7Yt2_hdOYR-c",
+            authDomain: "projects-fc0bf.firebaseapp.com",
+            projectId: "projects-fc0bf",
+            storageBucket: "projects-fc0bf.firebasestorage.app",
+            messagingSenderId: "1025310819288",
+            appId: "1:1025310819288:web:a5a0bf972bf689fa0628ad",
+            measurementId: "G-1VKNGWL7V8"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const uid = localStorage.getItem("math_uid");
+        const q_id = "q0004"; 
+
+        document.getElementById('submitBtn').addEventListener('click', async () => {
+            const rows = document.querySelectorAll('.q-row');
+            const marks = document.querySelectorAll('.result-mark');
+            let score = 0;
+            let results = [];
+
+            rows.forEach((row, i) => {
+                const numInput = row.querySelector('.ans-input.num');
+                const denInput = row.querySelector('.ans-input.den');
+                
+                const userNum = parseInt(numInput.value);
+                const userDen = parseInt(denInput.value);
+                
+                const correctNum = parseInt(numInput.dataset.ans);
+                const correctDen = parseInt(denInput.dataset.ans);
+                
+                const isCorrect = (userNum === correctNum && userDen === correctDen);
+                
+                if(isCorrect) {
+                    score++;
+                    marks[i].innerText = "⭕";
+                    marks[i].style.color = "#10b981";
+                } else {
+                    marks[i].innerText = "❌";
+                    marks[i].style.color = "#ef4444";
+                }
+                results.push(isCorrect);
+            });
+
+            document.getElementById('submitBtn').classList.add('hidden');
+            document.getElementById('feedback').classList.remove('hidden');
+            document.getElementById('scoreMsg').innerText = `結果：5問中 ${score}問 正解！`;
+
+            if(uid) {
+                try {
+                    await addDoc(collection(db, "logs"), {
+                        uid: uid, q_id: q_id, score: score, details: results, timestamp: new Date()
+                    });
+                    const userRef = doc(db, "users", uid);
+                    await updateDoc(userRef, { total_tries: increment(1) });
+                    if(score === 5) {
+                        await updateDoc(userRef, { cleared_q: arrayUnion(q_id) });
+                    }
+                } catch (e) {
+                    console.error("Firebase Error:", e);
+                }
+            }
+        });
+    </script>
+</body>
+</html>

@@ -2,163 +2,284 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
-    <title>数学デジタルプリント</title>
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-        const firebaseConfig = { 
-            apiKey: "AIzaSyC5ijQYxm9nf6BUcPiBU3cFr_TB28G67Ao", 
-            authDomain: "zakinote-5f1ae.firebaseapp.com", 
-            projectId: "zakinote-5f1ae", 
-            storageBucket: "zakinote-5f1ae.firebasestorage.app", 
-            messagingSenderId: "31320758594", 
-            appId: "1:31320758594:web:dabba58cb78ec2d1e050db" 
-        };
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
-        const units = [
-            { id: "q0001", title: "正負の数（基礎）", file: "q0001.html" },
-            { id: "q0002", title: "因数分解の基本", file: "q0002.html" },
-            { id: "q0005", title: "二次方程式の解法", file: "q0005.html" }
-        ];
-
-        async function loadPortal() {
-            const userId = localStorage.getItem('math_user_id');
-            const container = document.getElementById('quest-list');
-            
-            // クリア状況と正答率を取得
-            const q = query(collection(db, "results"), where("userId", "==", userId));
-            const querySnapshot = await getDocs(q);
-            const clearedData = {};
-            querySnapshot.forEach(doc => { 
-                const data = doc.data();
-                clearedData[data.unitId] = {
-                    status: data.status,
-                    accuracy: data.accuracy
-                };
-            });
-
-            // ID順にソートして表示
-            units.sort((a,b) => a.id.localeCompare(b.id)).forEach(unit => {
-                const info = clearedData[unit.id] || { status: "", accuracy: null };
-                const isCleared = info.status === "達成";
-                const accuracyText = info.accuracy !== null ? `${info.accuracy}%` : "--%";
-                
-                const div = document.createElement('a');
-                div.href = unit.file;
-                div.className = 'quest-item';
-                div.innerHTML = `
-                    <div class="quest-info">
-                        <span class="quest-id">${unit.id}</span>
-                        <span class="quest-title">${unit.title}</span>
-                    </div>
-                    <div class="quest-status">
-                        <span class="accuracy-label">${accuracyText}</span>
-                        <span class="status-icon">${isCleared ? '✅' : '▶️'}</span>
-                    </div>
-                `;
-                container.appendChild(div);
-            });
-        }
-        window.onload = loadPortal;
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>学習ポータル - Education Tech Lab</title>
     <style>
         :root {
-            --primary: #76a08a;
-            --bg: #f3f4f6;
-            --text: #1f2937;
-            --card-bg: #ffffff;
+            --primary: #6366f1;
+            --primary-soft: #f5f7ff; /* ホバー時のより薄い色に調整 */
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --success: #10b981;
+            --text-main: #1e293b;
+            --text-sub: #64748b;
+            --border: #e2e8f0;
+            --slate-100: #f1f5f9;
         }
 
         body { 
-            font-family: 'Inter', 'Hiragino Sans', sans-serif; 
-            background: var(--bg); 
-            color: var(--text);
-            padding: 40px 20px; 
-            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg); 
+            color: var(--text-main); 
+            padding: 20px; 
+            max-width: 600px; 
+            margin: auto; 
+            line-height: 1.6;
         }
-
-        h2 { 
-            text-align: center; 
-            font-size: 1.8rem;
-            margin-bottom: 40px;
-            color: #111827;
-            letter-spacing: -0.025em;
-        }
-
-        .quest-list { 
-            max-width: 550px; 
-            margin: 0 auto; 
-            display: grid; 
-            gap: 12px; 
-        }
-
-        .quest-item { 
-            background: var(--card-bg); 
-            padding: 18px 24px; 
-            border-radius: 12px; 
+        
+        .header { 
             display: flex; 
             justify-content: space-between; 
-            align-items: center;
+            align-items: center; 
+            margin-bottom: 24px; 
+        }
+        .header h2 { font-size: 1.25rem; margin: 0; font-weight: 800; letter-spacing: -0.025em; }
+        .logout-btn { 
             text-decoration: none; 
-            color: inherit; 
-            border: 1px solid rgba(0,0,0,0.05); 
-            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); 
+            color: var(--text-sub); 
+            font-size: 0.8rem; 
+            border: 1px solid var(--border); 
+            padding: 6px 14px; 
+            border-radius: 8px; 
+            transition: all 0.2s;
+            background: white;
         }
+        .logout-btn:hover { background: #fee2e2; color: #ef4444; border-color: #fecaca; }
 
-        .quest-item:hover { 
-            transform: translateY(-2px); 
-            border-color: var(--primary); 
-            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
-        }
-
-        .quest-info {
+        .stats-container {
             display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .quest-id {
-            font-size: 0.85rem;
-            font-weight: 700;
-            color: var(--primary);
-            background: #f0fdf4;
-            padding: 4px 8px;
-            border-radius: 6px;
-        }
-
-        .quest-title {
-            font-weight: 600;
-            font-size: 1.05rem;
-        }
-
-        .quest-status {
-            display: flex;
-            align-items: center;
             gap: 12px;
+            margin-bottom: 32px;
         }
-
-        .accuracy-label {
-            font-family: 'Inter', sans-serif;
+        .stat-card {
+            background: white;
+            flex: 1;
+            padding: 20px 15px;
+            border-radius: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            text-align: center;
+        }
+        .stat-label {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            margin-bottom: 8px;
             font-weight: 700;
-            color: #6b7280;
-            font-size: 0.95rem;
-            min-width: 45px;
-            text-align: right;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 800;
+            color: var(--primary);
+        }
+        .stat-unit {
+            font-size: 0.85rem;
+            margin-left: 4px;
+            color: var(--text-main);
+            font-weight: 400;
         }
 
-        .status-icon {
-            font-size: 1.2rem;
-            display: flex;
-            align-items: center;
+        h3 { font-size: 0.95rem; color: var(--text-sub); margin-bottom: 16px; font-weight: 600; }
+
+        /* リストスタイル */
+        .q-list { list-style: none; padding: 0; margin: 0; }
+        .q-item { 
+            background: var(--card); 
+            margin-bottom: 12px; 
+            border-radius: 14px; 
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05); 
+            transition: background-color 0.2s ease, border-color 0.2s ease; 
+            border: 1px solid var(--border);
+        }
+        
+        .q-item:hover { 
+            background-color: var(--primary-soft); 
+            border-color: var(--primary);
+            cursor: pointer;
+        }
+
+        .q-link { 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            padding: 20px; 
+            text-decoration: none; 
+            color: var(--text-main); 
+        }
+
+        .q-title { font-weight: 700; font-size: 1.05rem; }
+        
+        .q-status { display: flex; align-items: center; gap: 12px; }
+        .accuracy-badge { 
+            background: #f1f5f9; 
+            padding: 5px 12px; 
+            border-radius: 20px; 
+            font-size: 0.85rem; 
+            font-weight: 700; 
+            color: var(--text-sub);
+            border: 1px solid var(--border);
+            transition: background-color 0.2s;
+        }
+        
+        .q-item:hover .accuracy-badge {
+            background-color: white;
+        }
+
+        .q-item.cleared .accuracy-badge { 
+            background: #d1fae5; 
+            color: #065f46; 
+            border-color: #a7f3d0; 
+        }
+        .cleared-mark { font-size: 1.2rem; min-width: 24px; text-align: center; }
+
+        .msg-box { text-align: center; padding: 40px; color: var(--text-sub); }
+
+        /* 追加：画像コンテナのスタイル */
+        .goal-image-wrapper {
+            margin-top: 32px;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+        .goal-image-wrapper img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 16px;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+            border: 1px solid var(--border);
         }
     </style>
 </head>
 <body>
-    <h2>数学デジタルプリント</h2>
-    <div id="quest-list" class="quest-list"></div>
+    <div class="header">
+        <h2 id="welcomeMsg">Welcome</h2>
+        <a href="login.html" onclick="localStorage.clear()" class="logout-btn">ログアウト</a>
+    </div>
+
+    <div class="stats-container">
+        <div class="stat-card">
+            <span class="stat-label">累積枚数</span>
+            <div class="stat-value" id="totalSheets">--<span class="stat-unit">枚</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-label">最新の実力</span>
+            <div class="stat-value" id="totalAccuracy">--<span class="stat-unit">%</span></div>
+        </div>
+    </div>
+    
+    <h3>計算プリント一覧</h3>
+    <ul id="qList" class="q-list">
+        <div class="msg-box">データを読み込み中...</div>
+    </ul>
+
+    <!-- 追加：リストの一番下の画像エリア -->
+    <div class="goal-image-wrapper">
+        <img src="goal.png" alt="Goal Image">
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getFirestore, doc, getDoc, collection, getDocs, query, where } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyB211JC3mO8Vt_kP9QDOrn7Yt2_hdOYR-c",
+            authDomain: "projects-fc0bf.firebaseapp.com",
+            projectId: "projects-fc0bf",
+            storageBucket: "projects-fc0bf.firebasestorage.app",
+            messagingSenderId: "1025310819288",
+            appId: "1:1025310819288:web:a5a0bf972bf689fa0628ad",
+            measurementId: "G-1VKNGWL7V8"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        const uid = localStorage.getItem("math_uid");
+        if (!uid) window.location.href = "login.html";
+        document.getElementById('welcomeMsg').innerText = `${localStorage.getItem("math_name")} さん`;
+
+        const questions = [
+            { id: "q0001", title: "1枚目　", file: "q0001.html" },
+            { id: "q0002", title: "2枚目　", file: "q0002.html" },
+            { id: "q0003", title: "3枚目　", file: "q0003.html" },
+            { id: "q0004", title: "4枚目　", file: "q0004.html" },
+            { id: "q0005", title: "5枚目　", file: "q0005.html" },
+            { id: "q0006", title: "6枚目　", file: "q0006.html" },
+            { id: "q0007", title: "7枚目　", file: "q0007.html" },
+            { id: "q0008", title: "8枚目　", file: "q0008.html" },
+            { id: "q0009", title: "9枚目　", file: "q0009.html" },
+            { id: "q0010", title: "10枚目　", file: "q0010.html" },
+            { id: "q0011", title: "11枚目　", file: "q0011.html" },
+            { id: "q0012", title: "12枚目　", file: "q0012.html" },
+            { id: "q0013", title: "13枚目　", file: "q0013.html" },
+            { id: "q0014", title: "14枚目　", file: "q0014.html" },
+            { id: "q0015", title: "15枚目　", file: "q0015.html" }
+        ];
+
+        questions.sort((a, b) => a.id.localeCompare(b.id));
+
+        async function loadPortal() {
+            try {
+                const userSnap = await getDoc(doc(db, "users", uid));
+                const clearedArr = userSnap.exists() ? userSnap.data().cleared_q || [] : [];
+                
+                const logRef = collection(db, "logs");
+                const qLogs = query(logRef, where("uid", "==", uid));
+                const logSnap = await getDocs(qLogs);
+                
+                const totalAttempts = logSnap.size;
+                const latestScoresMap = new Map();
+
+                const sortedLogs = logSnap.docs
+                    .map(d => d.data())
+                    .sort((a, b) => b.timestamp.seconds - a.timestamp.seconds);
+
+                sortedLogs.forEach(data => {
+                    if (!latestScoresMap.has(data.q_id)) {
+                        latestScoresMap.set(data.q_id, data.score);
+                    }
+                });
+
+                let sumOfLatestScores = 0;
+                latestScoresMap.forEach(score => { sumOfLatestScores += score; });
+                
+                const uniqueUnitsCount = latestScoresMap.size;
+                const currentAccuracy = uniqueUnitsCount > 0 
+                    ? Math.round((sumOfLatestScores / (uniqueUnitsCount * 5)) * 100) 
+                    : 0;
+
+                document.getElementById('totalSheets').innerHTML = `${totalAttempts}<span class="stat-unit">枚</span>`;
+                document.getElementById('totalAccuracy').innerHTML = `${currentAccuracy}<span class="stat-unit">%</span>`;
+
+                const listEl = document.getElementById('qList');
+                listEl.innerHTML = ""; 
+
+                questions.forEach(q => {
+                    const li = document.createElement('li');
+                    const isCleared = clearedArr.includes(q.id);
+                    const latestScore = latestScoresMap.get(q.id); 
+                    const accuracy = latestScore !== undefined ? Math.round((latestScore / 5) * 100) : null;
+
+                    li.className = `q-item ${isCleared ? 'cleared' : ''}`;
+                    li.innerHTML = `
+                        <a href="${q.file}" class="q-link">
+                            <span class="q-title">${q.title}</span>
+                            <div class="q-status">
+                                <span class="accuracy-badge">${accuracy !== null ? accuracy + '%' : '未挑戦'}</span>
+                                <span class="cleared-mark">${isCleared ? '✅' : ''}</span>
+                            </div>
+                        </a>
+                    `;
+                    listEl.appendChild(li);
+                });
+
+            } catch (error) {
+                console.error("Portal Load Error:", error);
+                document.getElementById('qList').innerHTML = `<div class="msg-box">エラーが発生しました。</div>`;
+            }
+        }
+
+        loadPortal();
+    </script>
 </body>
 </html>
